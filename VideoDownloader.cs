@@ -31,6 +31,12 @@ internal static class Program
 
 internal sealed class DownloadWindow : Form
 {
+    private const string DefaultProxy = "socks5://127.0.0.1:10808";
+    private const string ProxyHelp = "Адрес по умолчанию проверен с Happ." +
+        "\nHapp: в расширенных настройках ищите SOCKS5 Port." +
+        "\nДругие клиенты: ищите «Локальный прокси» или SOCKS5." +
+        "\nПодставьте свой порт. Для системного VPN можно очистить поле.";
+
     private static readonly Color Canvas = Color.FromArgb(21, 20, 19);
     private static readonly Color Surface = Color.FromArgb(32, 30, 28);
     private static readonly Color Border = Color.FromArgb(66, 59, 52);
@@ -99,8 +105,11 @@ internal sealed class DownloadWindow : Form
         }
         var browse = MakeButton("browse", "Выбрать…");
         var submit = MakeButton("submit", "Скачать", true);
+        var proxyGuide = MakeButton("proxy-guide", "Где найти?");
+        proxyGuide.AccessibleDescription = ProxyHelp;
         browse.Click += delegate { ChooseFolder(); };
         submit.Click += async delegate { await Enqueue(); };
+        proxyGuide.Click += delegate { help.Show(ProxyHelp, proxyGuide, 0, proxyGuide.Height, 12000); };
         AcceptButton = submit;
 
         layout.Controls.Add(FieldLabel("Ссылка"), 0, 0);
@@ -111,7 +120,7 @@ internal sealed class DownloadWindow : Form
         layout.Controls.Add(browse, 2, 1);
         layout.Controls.Add(FieldLabel("Прокси VPN"), 0, 2);
         layout.Controls.Add(proxyInput, 1, 2);
-        layout.SetColumnSpan(proxyInput, 2);
+        layout.Controls.Add(proxyGuide, 2, 2);
         var setup = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0) };
         installYtDlp.Width = 151;
         installYouTube.Width = 177;
@@ -121,7 +130,7 @@ internal sealed class DownloadWindow : Form
         installYouTube.Click += async delegate { await InstallTools(true); };
         help.SetToolTip(installYtDlp, "Скачать официальный yt-dlp и проверить контрольную сумму.");
         help.SetToolTip(installYouTube, "Установить недостающие Deno и FFmpeg. Загрузка FFmpeg займёт около 200 МБ.");
-        help.SetToolTip(proxyInput, "Локальный прокси VPN можно указать, если сайт недоступен через текущий маршрут.");
+        help.SetToolTip(proxyInput, ProxyHelp);
         setup.Controls.Add(installYtDlp);
         setup.Controls.Add(installYouTube);
         layout.Controls.Add(setup, 0, 3);
@@ -289,8 +298,8 @@ internal sealed class DownloadWindow : Form
         string environmentProxy = Environment.GetEnvironmentVariable("VIDEO_PROXY");
         if (environmentProxy != null) return environmentProxy;
         try { return File.ReadAllText(proxySettings).Trim(); }
-        catch (IOException) { return ""; }
-        catch (UnauthorizedAccessException) { return ""; }
+        catch (IOException) { return DefaultProxy; }
+        catch (UnauthorizedAccessException) { return DefaultProxy; }
     }
 
     private void SaveProxy(Uri proxy)
